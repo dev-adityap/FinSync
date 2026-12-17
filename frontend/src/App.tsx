@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { WorkspaceProvider } from "./context/WorkspaceContext";
+import { AuthProvider } from "./context/AuthContext";
 import { AppShell } from "./components/layout/AppShell";
 import { LandingPage } from "./pages/LandingPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
@@ -25,8 +26,9 @@ export const App: React.FC = () => {
   return (
     <WorkspaceProvider>
       <BrowserRouter>
-        <a href="#main-content" className="sr-only focus:not-sr-only absolute top-2 left-2 z-50 bg-white text-black px-3 py-2 rounded">Skip to main content</a>
-        <Routes>
+        <AuthProvider>
+          <a href="#main-content" className="sr-only focus:not-sr-only absolute top-2 left-2 z-50 bg-white text-black px-3 py-2 rounded">Skip to main content</a>
+          <Routes>
           {/* Public Marketing & Legal Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
@@ -53,6 +55,7 @@ export const App: React.FC = () => {
           <Route path="/thank-you" element={<ThankYouPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </WorkspaceProvider>
   );

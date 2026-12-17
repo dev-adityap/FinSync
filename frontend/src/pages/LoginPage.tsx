@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Layers,
   Mail,
@@ -8,37 +8,35 @@ import {
   EyeOff,
   ArrowLeft,
   ArrowRight,
-  Info,
 } from "lucide-react";
 import { AmbientBackground } from "../components/glass/AmbientBackground";
 import { GlassPanel } from "../components/glass/GlassPanel";
 import { GlassInput } from "../components/glass/GlassInput";
 import { GlassButton } from "../components/glass/GlassButton";
+import { useAuth } from "../context/AuthContext";
+import { isFirebaseConfigured } from "../lib/firebase";
 
 export const LoginPage: React.FC = () => {
-  const navigate = useNavigate();
+  const { signInWithGoogle, signInWithEmail, continueAsGuest, authError, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError(null);
-
     if (!email.trim() || !email.includes("@")) {
       setFormError("Please enter a valid email address.");
-      setPassword("");
       return;
     }
-
-    // Never transmit, store, or log credentials; clear password immediately
-    setPassword("");
-    setStatusNotice(
-      "Authentication is not enabled yet. Account functionality will be available in a future release. No credentials were sent or stored."
-    );
+    if (!password) {
+      setFormError("Password is required.");
+      return;
+    }
+    setSubmitting(true);
+    await signInWithEmail(email, password);
+    setSubmitting(false);
   };
 
   return (
@@ -85,28 +83,17 @@ export const LoginPage: React.FC = () => {
             >
               Sign in to FinSync
             </h1>
-            <p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
-              Account authentication is currently in preview. Use Guest Workspace below for immediate access.
+<p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
+              {isFirebaseConfigured
+                ? "Sign in to sync your workspace profile or continue in Guest mode."
+                : "Firebase keys not configured yet — add VITE_FIREBASE_* to .env or continue as Guest."}
             </p>
           </div>
 
           {/* Transparent Auth-Disabled Notice */}
-          {statusNotice && (
-            <div
-              role="status"
-              className="rounded-xl border p-3.5 text-xs leading-relaxed flex items-start gap-2.5"
-              style={{
-                borderColor: "rgba(115, 221, 245, 0.4)",
-                backgroundColor: "rgba(115, 221, 245, 0.1)",
-                color: "var(--text-primary)",
-              }}
-            >
-              <Info
-                className="h-4 w-4 shrink-0 mt-0.5"
-                style={{ color: "var(--accent-cyan)" }}
-                aria-hidden="true"
-              />
-              <span>{statusNotice}</span>
+          {(formError || authError) && (
+            <div role="alert" className="rounded-xl border p-3.5 text-xs text-[#DC2626] border-[#FECACA] bg-[#FEF2F2]">
+              {formError || authError}
             </div>
           )}
 
@@ -154,8 +141,6 @@ export const LoginPage: React.FC = () => {
               >
                 <input
                   type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
                   className="rounded border-white/20 bg-transparent"
                 />
                 <span>Remember me (UI preview)</span>
@@ -170,8 +155,25 @@ export const LoginPage: React.FC = () => {
               </Link>
             </div>
 
-            <GlassButton type="submit" variant="primary" size="lg" className="w-full">
+            <GlassButton type="submit" variant="primary" size="lg" className="w-full" loading={submitting}>
               Sign In
+            </GlassButton>
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-[#EAECEF]" />
+              <span className="text-xs text-[#9CA3AF]">or</span>
+              <div className="h-px flex-1 bg-[#EAECEF]" />
+            </div>
+
+            <GlassButton
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="w-full"
+              loading={loading}
+              onClick={() => void signInWithGoogle()}
+            >
+              Continue with Google
             </GlassButton>
           </form>
 
@@ -186,7 +188,7 @@ export const LoginPage: React.FC = () => {
               size="lg"
               className="w-full"
               rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => navigate("/app")}
+              onClick={() => continueAsGuest()}
             >
               Continue without an account
             </GlassButton>

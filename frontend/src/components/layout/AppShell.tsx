@@ -16,6 +16,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Topbar } from "./Topbar";
+import { useAuth } from "../../context/AuthContext";
 import { BackToTop } from "../glass/BackToTop";
 import { HelpFab } from "../glass/HelpFab";
 import { workspaceRepo } from "../../db/dexieRepository";
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
 export const AppShell: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
 
   useEffect(() => {
@@ -114,14 +116,31 @@ export const AppShell: React.FC = () => {
         </div>
 
         <div className="mt-auto p-3 border-t border-white/10">
-          <div className="text-xs text-[#A1A1AA]">
-            {!collapsed && (
+          {!collapsed && (
+            user ? (
+              <div className="flex items-center gap-2">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="avatar" className="h-8 w-8 rounded-full" />
+                ) : (
+                  <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs">
+                    {(user.displayName || user.email || "?").charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium text-white truncate">{user.displayName || user.email}</div>
+                  <button onClick={() => void logout()} className="text-[10px] text-[#A1A1AA] hover:text-white">Sign Out</button>
+                </div>
+              </div>
+            ) : (
               <>
-                <div className="font-medium text-white">Guest Workspace</div>
-                <div>Local IndexedDB</div>
+                <div className="text-xs text-[#A1A1AA]">
+                  <div className="font-medium text-white">Guest Workspace</div>
+                  <div>Local IndexedDB</div>
+                </div>
+                <Link to="/login" className="mt-2 inline-block text-xs text-[#A1A1AA] hover:text-white">Sign In</Link>
               </>
-            )}
-          </div>
+            )
+          )}
         </div>
       </aside>
 
